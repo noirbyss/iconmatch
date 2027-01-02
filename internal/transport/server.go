@@ -2,35 +2,38 @@ package transport
 
 import (
 	"fmt"
-	"time"
+	"log"
+	"net/http"
 )
 
 type Service interface{}
 
 type Server struct {
-	Addr         string
-	ReadTimeout  time.Duration
-	WriteTimeout time.Duration
-	MaxBodySize  int64
-
+	cfg *Config
 	svc Service
 }
 
 func NewServer(cfg *Config, service Service) (*Server, error) {
-	if !cfg.isValid() {
-		return nil, fmt.Errorf("invalid 'Config'")
-	}
-
 	if service == nil {
 		return nil, fmt.Errorf("service is not valid")
 	}
 
 	return &Server{
-		Addr:         cfg.Addr,
-		ReadTimeout:  cfg.ReadTimeout,
-		WriteTimeout: cfg.WriteTimeout,
-		MaxBodySize:  cfg.MaxBodySize,
-
+		cfg: cfg,
 		svc: service,
 	}, nil
+}
+
+func (s *Server) Run() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /match", s.handler)
+
+	srv := &http.Server{
+		Addr:         s.cfg.Addr,
+		Handler:      mux,
+		ReadTimeout:  s.cfg.ReadTimeout,
+		WriteTimeout: s.cfg.WriteTimeout,
+	}
+
+	log.Fatal(srv.ListenAndServe())
 }

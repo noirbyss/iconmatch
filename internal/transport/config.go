@@ -53,10 +53,6 @@ func NewConfig(
 	}, nil
 }
 
-func (c Config) isValid() bool {
-	return false
-}
-
 func envAddress() (string, error) {
 	address := os.Getenv("ADDRESS")
 
